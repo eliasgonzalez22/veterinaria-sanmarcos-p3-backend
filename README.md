@@ -87,7 +87,7 @@
 | 35 | Dueño entra a `/admin/usuarios` | "No tienes permiso para ver esta página" | ✅ |
 | 36 | Backend sin respuesta | "No fue posible contactar la API..." | ✅ |
 
-Pruebas unitarias del frontend: `npm run test:run`, 54 pruebas en verde (13 archivos), con mocks de Axios.
+Pruebas unitarias del frontend: `npm run test:run`, 70 pruebas en verde (17 archivos), con mocks de Axios.
 
 Usuarios de prueba que quedaron en la base de datos (desactivados): `prueba.avance@sanmarcos.cl` y `alta.admin@sanmarcos.cl`.
 
