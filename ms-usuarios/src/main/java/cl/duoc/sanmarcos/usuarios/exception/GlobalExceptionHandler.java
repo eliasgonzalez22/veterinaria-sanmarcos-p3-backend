@@ -33,6 +33,11 @@ public class GlobalExceptionHandler {
         return responder(HttpStatus.BAD_REQUEST, "La solicitud tiene un formato invalido", req);
     }
 
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErrorResponse> reglaDeNegocio(IllegalArgumentException ex, HttpServletRequest req) {
+        return responder(HttpStatus.BAD_REQUEST, ex.getMessage(), req);
+    }
+
     @ExceptionHandler(CredencialesInvalidasException.class)
     public ResponseEntity<ErrorResponse> credenciales(CredencialesInvalidasException ex, HttpServletRequest req) {
         return responder(HttpStatus.UNAUTHORIZED, ex.getMessage(), req);

@@ -28,7 +28,7 @@ public class CitaController {
     }
 
     @GetMapping
-    @Operation(summary = "Listar citas (DUENO ve solo las suyas; VETERINARIO y ADMINISTRADOR ven todas)")
+    @Operation(summary = "Listar citas (DUENO ve solo las suyas; RECEPCIONISTA y ADMINISTRADOR ven todas)")
     @ApiResponse(responseCode = "200", description = "Listado de citas")
     @ApiResponse(responseCode = "401", description = "Sin token o token invalido")
     public List<CitaResponse> listar(Authentication auth) {
@@ -57,12 +57,15 @@ public class CitaController {
     }
 
     @PatchMapping("/{id}/estado")
-    @Operation(summary = "Cambiar estado de una cita (VETERINARIO/ADMIN: cualquiera; DUENO: solo CANCELADA)")
+    @Operation(summary = "Cambiar estado de una cita (RECEPCIONISTA/ADMINISTRADOR: cualquiera; DUENO: solo CANCELADA)",
+            description = "CONFIRMADA responde 409 si ya hay otra cita confirmada a esa hora. "
+                    + "REPROGRAMADA exige nuevaFechaHora y responde 409 si ese horario esta ocupado.")
     @ApiResponse(responseCode = "200", description = "Estado actualizado")
     @ApiResponse(responseCode = "400", description = "Transicion de estado invalida")
     @ApiResponse(responseCode = "401", description = "Sin token o token invalido")
     @ApiResponse(responseCode = "403", description = "Rol sin permiso para esa accion")
     @ApiResponse(responseCode = "404", description = "Cita no encontrada")
+    @ApiResponse(responseCode = "409", description = "Horario ocupado")
     public CitaResponse cambiarEstado(@PathVariable Long id,
                                       @Valid @RequestBody CambioEstadoCitaRequest req,
                                       Authentication auth) {

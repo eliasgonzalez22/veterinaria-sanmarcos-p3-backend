@@ -12,4 +12,5 @@ public interface CitaRepository extends JpaRepository<Cita, Long> {
     List<Cita> findAllByOrderByFechaHoraAsc();
     List<Cita> findByDuenoIdOrderByFechaHoraAsc(Long duenoId);
     boolean existsByFechaHoraAndEstadoIn(LocalDateTime fechaHora, Collection<EstadoCita> estados);
+    boolean existsByFechaHoraAndEstadoInAndIdNot(LocalDateTime fechaHora, Collection<EstadoCita> estados, Long id);
 }
