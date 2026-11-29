@@ -1,5 +1,6 @@
 package cl.duoc.sanmarcos.usuarios.config;
 
+import cl.duoc.sanmarcos.usuarios.repository.UsuarioRepository;
 import cl.duoc.sanmarcos.usuarios.security.JwtAuthFilter;
 import cl.duoc.sanmarcos.usuarios.security.JwtService;
 import cl.duoc.sanmarcos.usuarios.security.RespuestasSeguridad;
@@ -36,6 +37,7 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http, JwtService jwtService,
+                                           UsuarioRepository usuarioRepository,
                                            RespuestasSeguridad respuestas) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
@@ -53,7 +55,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/usuarios").hasRole("ADMINISTRADOR")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/usuarios/**").hasRole("ADMINISTRADOR")
                         .anyRequest().authenticated())
-                .addFilterBefore(new JwtAuthFilter(jwtService), UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(new JwtAuthFilter(jwtService, usuarioRepository), UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }

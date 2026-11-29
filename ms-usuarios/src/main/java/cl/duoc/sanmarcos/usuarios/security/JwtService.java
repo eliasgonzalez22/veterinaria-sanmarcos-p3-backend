@@ -69,10 +69,6 @@ public class JwtService {
         return new UsuarioAutenticado(id, claims.getSubject(), claims.get("rol", String.class));
     }
 
-    public String emailDe(String token) {
-        return leer(token).getSubject();
-    }
-
     public long getExpiracionSegundos() {
         return expiracionMs / 1000;
     }

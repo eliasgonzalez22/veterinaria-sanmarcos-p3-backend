@@ -56,9 +56,8 @@ public class AuthService {
     }
 
     @Transactional(readOnly = true)
-    public UsuarioResponse me(String token) {
-        String email = jwtService.emailDe(token);
-        Usuario usuario = usuarioRepository.findByEmail(email)
+    public UsuarioResponse me(Long id) {
+        Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(CredencialesInvalidasException::new);
         if (!usuario.isActivo()) {
             throw new CredencialesInvalidasException();

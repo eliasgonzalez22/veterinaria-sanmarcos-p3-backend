@@ -1,21 +1,24 @@
 package cl.duoc.sanmarcos.usuarios.controller;
 
+import cl.duoc.sanmarcos.usuarios.config.OpenApiConfig;
 import cl.duoc.sanmarcos.usuarios.dto.LoginRequest;
 import cl.duoc.sanmarcos.usuarios.dto.LoginResponse;
 import cl.duoc.sanmarcos.usuarios.dto.RegistroRequest;
 import cl.duoc.sanmarcos.usuarios.dto.UsuarioResponse;
+import cl.duoc.sanmarcos.usuarios.security.UsuarioAutenticado;
 import cl.duoc.sanmarcos.usuarios.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -52,12 +55,13 @@ public class AuthController {
     }
 
     @GetMapping("/me")
+    @SecurityRequirement(name = OpenApiConfig.ESQUEMA_JWT)
     @Operation(summary = "Datos de la sesion actual",
-            description = "Requiere JWT valido (con iss y aud correctos). Devuelve el usuario dueno del token.")
+            description = "Requiere JWT valido (con iss y aud correctos). Devuelve el usuario dueno del token, "
+                    + "con su rol y estado actuales leidos desde la base de datos.")
     @ApiResponse(responseCode = "200", description = "Usuario de la sesion")
     @ApiResponse(responseCode = "401", description = "Sin token, token invalido o cuenta inactiva")
-    public ResponseEntity<UsuarioResponse> me(@RequestHeader("Authorization") String authorization) {
-        String token = authorization.startsWith("Bearer ") ? authorization.substring(7) : authorization;
-        return ResponseEntity.ok(authService.me(token));
+    public ResponseEntity<UsuarioResponse> me(@AuthenticationPrincipal UsuarioAutenticado actor) {
+        return ResponseEntity.ok(authService.me(actor.id()));
     }
 }
