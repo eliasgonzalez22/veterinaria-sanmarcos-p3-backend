@@ -194,9 +194,9 @@ sequenceDiagram
 
 **Reglas de citas:** horario de 09:00 a 19:00; no se agenda ni se reprograma en un horario ocupado (409); no se confirma una cita si ya hay otra confirmada a la misma hora (409); una cita `ATENDIDA` o `CANCELADA` ya no cambia (400).
 
-**Swagger (entrega del 29-11-2026):** http://98.91.204.100:8081/swagger-ui.html
+**Swagger (entrega del 29-11-2026):** http://54.160.203.202:8081/swagger-ui.html
 
-**Frontend desplegado:** http://98.91.204.100:5173
+**Frontend desplegado:** http://54.160.203.202:5173
 
 La IP pública cambia cada vez que se inicia el laboratorio de AWS Academy; `despliegue/ver-direcciones.sh` muestra la actual.
 
