@@ -15,9 +15,9 @@ public class OpenApiConfig {
     public OpenAPI apiUsuarios() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("Veterinaria San Marcos - Microservicio de Usuarios")
+                        .title("Veterinaria San Marcos - API")
                         .version("v1")
-                        .description("Registro, inicio de sesion con JWT, roles y CRUD de usuarios. "
+                        .description("Autenticacion con JWT y roles, CRUD de usuarios, catalogo de servicios y flujo de citas. "
                                 + "Para probar rutas protegidas: haz login, copia el token y pegalo en Authorize."))
                 .components(new Components().addSecuritySchemes(ESQUEMA_JWT,
                         new SecurityScheme()
