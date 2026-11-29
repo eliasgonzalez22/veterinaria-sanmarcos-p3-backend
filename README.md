@@ -12,7 +12,7 @@
 
 ---
 
-## Estado del trabajo (actualizado el martes 17 de noviembre)
+## Estado del trabajo (actualizado el sábado 28 de noviembre)
 
 **Leyenda:** **Listo** = probado en Swagger y el dato queda guardado en MySQL · **En avance** = ruta y lógica creadas con commits, falta terminar o probar · **Pendiente** = aún no se empieza.
 
@@ -30,9 +30,11 @@
 | Login y registro del frontend consumiendo la API (carga, éxito y error) | Repo frontend · [PR #3](https://github.com/eliasgonzalez22/veterinaria-sanmarcos-p2/pull/3) | ✅ | ✅ | ✅ | **Listo** |
 | Sesión del frontend persistente al recargar y limpia al cerrar o vencer | Repo frontend (`sessionStorage`) | ✅ | ✅ | ✅ | **Listo** |
 | Rutas y menús del frontend restringidos por rol | Repo frontend (`RutaProtegida`) | ✅ | ✅ | ✅ | **Listo** |
-| Token con `iss` y `aud`, ruta `/auth/me` y límite de intentos de login (Guía 19) | `JwtService`, `AuthController` | ✅ | ⬜ | ⬜ | Pendiente |
-| Microservicio de catálogo de servicios | `/api/v1/servicios` | ⬜ | ⬜ | ⬜ | Pendiente (semana 16) |
-| Microservicio de citas (regla 409: horario ocupado) | `/api/v1/citas` | ⬜ | ⬜ | ⬜ | Pendiente (semana 16) |
+| Token con `iss` y `aud`, ruta `/auth/me` y límite de intentos de login (Guía 19) | `JwtService`, `AuthController`, `LoginAttemptService` | ✅ | ✅ | ⬜ | Por probar en EC2 |
+| Rol y estado de la cuenta leídos desde MySQL en cada petición | `JwtAuthFilter` | ✅ | ✅ | ⬜ | Por probar en EC2 |
+| Catálogo de servicios (consulta pública, cambios solo ADMINISTRADOR) | `/api/v1/servicios` | ✅ | ✅ | ⬜ | Por probar en EC2 |
+| Citas (dueño ve solo las suyas, regla 409 de horario ocupado) | `/api/v1/citas` | ✅ | ✅ | ⬜ | Por probar en EC2 |
+| Catálogo y citas del frontend consumiendo la API | Repo frontend | ✅ | ✅ | ⬜ | Por probar en EC2 |
 
 ### Pruebas realizadas (16-11-2026, backend en EC2 + MySQL en Docker)
 
@@ -96,9 +98,9 @@ Usuarios de prueba que quedaron en la base de datos (desactivados): `prueba.avan
 | Tema | Decisión | Por qué |
 |---|---|---|
 | Framework | Spring Boot 3.3 (Java 17) | Lo pide el documento del caso (Forma A) y la pauta de la Coordinación. |
-| Arquitectura | Un microservicio por responsabilidad: `ms-usuarios` (este), luego `ms-catalogo` y `ms-citas` | El caso exige microservicios independientes, cada uno con su propia BD. |
+| Arquitectura | Un servicio Spring Boot con tres módulos: usuarios, servicios y citas | Las citas necesitan al dueño (usuario) y al servicio con claves foráneas reales, y así un solo token y una sola BD se despliegan en la EC2 del laboratorio. |
 | Base de datos | MySQL 8, BD `sanmarcos_usuarios` | Relacional en servidor, preferida en el caso. `ddl-auto=update` conserva los datos al reiniciar. |
-| Modelo | Tablas `roles` y `usuarios` (FK `rol_id`) | 3FN: el nombre del rol no se repite en cada usuario. |
+| Modelo | Tablas `roles`, `usuarios`, `servicios` y `citas` (FK `rol_id`, `dueno_id`, `servicio_id`) | 3FN: el rol, el dueño y el servicio no se repiten en cada fila. |
 | Contraseñas | BCrypt (`BCryptPasswordEncoder`) | Hash con sal aleatoria; la clave nunca se guarda ni se devuelve. |
 | Autenticación | JWT HS256 (jjwt 0.12), vigencia 60 min | API sin estado: cada petición trae `Authorization: Bearer <token>`. |
 | Roles | `ADMINISTRADOR`, `RECEPCIONISTA`, `DUENO` | Roles mínimos del caso. El registro público siempre crea `DUENO`. |
@@ -180,8 +182,19 @@ sequenceDiagram
 | POST | `/api/v1/usuarios` | ADMINISTRADOR | 201, 400, 401, 403, 409 |
 | PUT | `/api/v1/usuarios/{id}` | El mismo usuario (nombre, correo, clave) o ADMINISTRADOR (además rol y activo) | 200, 400, 401, 403, 404, 409 |
 | DELETE | `/api/v1/usuarios/{id}` | ADMINISTRADOR (desactiva) | 204, 401, 403, 404, 409 |
+| GET | `/api/v1/auth/me` | Con token | 200, 401 |
+| GET | `/api/v1/servicios`, `/api/v1/servicios/{id}` | Público | 200, 404 |
+| POST | `/api/v1/servicios` | ADMINISTRADOR | 201, 400, 401, 403, 409 |
+| PUT | `/api/v1/servicios/{id}` | ADMINISTRADOR | 200, 400, 401, 403, 404, 409 |
+| DELETE | `/api/v1/servicios/{id}` | ADMINISTRADOR (desactiva) | 204, 401, 403, 404 |
+| GET | `/api/v1/citas` | Con token (DUENO ve solo las suyas; RECEPCIONISTA y ADMINISTRADOR ven todas) | 200, 401 |
+| GET | `/api/v1/citas/{id}` | Dueño de la cita, RECEPCIONISTA o ADMINISTRADOR | 200, 401, 403, 404 |
+| POST | `/api/v1/citas` | Con token | 201, 400, 401, 404, 409 |
+| PATCH | `/api/v1/citas/{id}/estado` | RECEPCIONISTA/ADMINISTRADOR (cualquier estado); DUENO solo `CANCELADA` | 200, 400, 401, 403, 404, 409 |
 
-**Swagger:** `http://98.80.65.222:8081/swagger-ui.html` (EC2; requiere el puerto 8081 abierto en el grupo de seguridad).
+**Reglas de citas:** horario de 09:00 a 19:00; no se agenda ni se reprograma en un horario ocupado (409); no se confirma una cita si ya hay otra confirmada a la misma hora (409); una cita `ATENDIDA` o `CANCELADA` ya no cambia (400).
+
+**Swagger:** `http://<IP-pública-de-la-EC2>:8081/swagger-ui.html`. La IP cambia cada vez que se inicia el laboratorio; `despliegue/ver-direcciones.sh` muestra la actual.
 
 ---
 
@@ -243,14 +256,15 @@ Clave: el valor de `SEED_CLAVE`. Son datos de demostración, no cuentas reales.
 ### Token y sesión
 - **JWT HS256** firmado con `JWT_SECRET` (variable de entorno, mínimo 32 caracteres, fuera del repositorio). Lleva `sub` (correo), `id`, `rol`, `nombre`, `iat` y `exp`.
 - **Vigencia de 60 minutos:** cubre una jornada de atención en la recepción sin pedir login a cada rato, y limita el tiempo de uso de un token robado. Sin token de renovación: al vencer, se vuelve a iniciar sesión.
-- **Verificación en cada solicitud:** `JwtAuthFilter` comprueba la firma y el vencimiento, y `SecurityConfig` más `UsuarioService` comprueban el rol y la propiedad del registro (401 o 403).
-- **Cerrar sesión o desactivar una cuenta:** el frontend borra el token. Una copia ya emitida sigue siendo válida hasta su `exp`, porque no hay lista de tokens revocados. Una cuenta desactivada no puede volver a iniciar sesión.
+- **Verificación en cada solicitud:** `JwtAuthFilter` comprueba la firma, el vencimiento, `iss` y `aud`. Después **lee el usuario desde MySQL**: el rol que se aplica es el de la base de datos, no el escrito en el token, y si la cuenta está desactivada responde 401. `SecurityConfig` y los servicios comprueban el rol y la propiedad del registro (401 o 403).
+- **Cambios del administrador al instante:** si el administrador cambia el rol de alguien o desactiva su cuenta, el cambio se aplica en la siguiente petición de esa persona, sin esperar a que el token venza. El frontend además pide `/auth/me` al cargar para mostrar el rol actual.
+- **Cerrar sesión:** el frontend borra el token. Una copia ya emitida de una cuenta activa sigue valiendo hasta su `exp`, porque no hay lista de tokens revocados.
 
 ### Pendientes conocidos (no implementados todavía)
 | Control | Estado | Plan |
 |---|---|---|
-| Claims `iss` y `aud` verificados en el token | Pendiente | Agregarlos en `JwtService.generarToken` y exigirlos en `validar`. |
-| Límite de intentos de login | Pendiente | Contador por correo e IP con bloqueo temporal tras 5 intentos fallidos. |
+| Claims `iss` y `aud` verificados en el token | Implementado | `JwtService` los agrega y los exige al validar. |
+| Límite de intentos de login | Implementado | `LoginAttemptService`: 5 fallos seguidos por correo e IP bloquean 5 minutos (429). |
 | HTTPS | Pendiente | Hoy la demo corre por HTTP en la EC2. En producción iría detrás de un balanceador o proxy con certificado TLS. |
 | Revocación de tokens | Pendiente | Lista de tokens revocados o vigencia más corta con token de renovación. |
 | Usuarios de prueba | Solo demo | Se crean con la clave de `SEED_CLAVE`. En producción se usa `SEED_HABILITADO=false`. |
@@ -287,12 +301,12 @@ ms-usuarios/
 ├── db/schema.sql                      Modelo de referencia
 ├── pom.xml
 └── src/main/java/cl/duoc/sanmarcos/usuarios/
-    ├── config/        SecurityConfig, OpenApiConfig, DataInitializer
-    ├── controller/    AuthController, UsuarioController
+    ├── config/        SecurityConfig, OpenApiConfig, DataInitializer, CatalogoInicial
+    ├── controller/    AuthController, UsuarioController, ServicioController, CitaController
     ├── dto/           Request/Response (validación con @Valid)
     ├── exception/     Errores JSON y GlobalExceptionHandler
-    ├── model/         Usuario, Rol, RolNombre
-    ├── repository/    UsuarioRepository, RolRepository (Spring Data JPA)
-    ├── security/      JwtService, JwtAuthFilter, RespuestasSeguridad
-    └── service/       AuthService, UsuarioService (lógica y permisos)
+    ├── model/         Usuario, Rol, RolNombre, Servicio, Cita, EstadoCita
+    ├── repository/    Usuario, Rol, Servicio y Cita (Spring Data JPA)
+    ├── security/      JwtService, JwtAuthFilter, LoginAttemptService, RespuestasSeguridad
+    └── service/       AuthService, UsuarioService, ServicioService, CitaService (lógica y permisos)
 ```
