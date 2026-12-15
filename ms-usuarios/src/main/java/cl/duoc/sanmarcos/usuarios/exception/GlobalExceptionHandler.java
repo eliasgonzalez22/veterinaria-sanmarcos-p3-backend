@@ -33,6 +33,12 @@ public class GlobalExceptionHandler {
         return responder(HttpStatus.BAD_REQUEST, "La solicitud tiene un formato invalido", req);
     }
 
+    @ExceptionHandler(org.springframework.web.bind.MissingServletRequestParameterException.class)
+    public ResponseEntity<ErrorResponse> parametroFaltante(
+            org.springframework.web.bind.MissingServletRequestParameterException ex, HttpServletRequest req) {
+        return responder(HttpStatus.BAD_REQUEST, "Falta el parametro " + ex.getParameterName(), req);
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse> reglaDeNegocio(IllegalArgumentException ex, HttpServletRequest req) {
         return responder(HttpStatus.BAD_REQUEST, ex.getMessage(), req);

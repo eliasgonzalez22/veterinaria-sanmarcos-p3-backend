@@ -11,4 +11,5 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     boolean existsByEmail(String email);
 
     boolean existsByEmailAndIdNot(String email, Long id);
+    long countByRolNombreAndFechaCreacionBetween(String rol, java.time.LocalDateTime desde, java.time.LocalDateTime hasta);
 }

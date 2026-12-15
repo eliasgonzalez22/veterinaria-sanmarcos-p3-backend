@@ -10,4 +10,5 @@ public interface AtencionRepository extends JpaRepository<Atencion, Long> {
     List<Atencion> findByMascotaIdOrderByFechaDesc(Long mascotaId);
     List<Atencion> findByFechaBetweenOrderByFechaAsc(LocalDateTime desde, LocalDateTime hasta);
     boolean existsByCitaId(Long citaId);
+    List<Atencion> findByProximoControlBetweenOrderByProximoControlAsc(java.time.LocalDate desde, java.time.LocalDate hasta);
 }

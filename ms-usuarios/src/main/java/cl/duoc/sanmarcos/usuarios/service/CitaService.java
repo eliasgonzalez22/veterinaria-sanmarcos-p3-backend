@@ -178,6 +178,9 @@ public class CitaService {
     }
 
     public static void validarHorarioAtencion(LocalDateTime fechaHora) {
+        if (fechaHora.getDayOfWeek() == java.time.DayOfWeek.SUNDAY) {
+            throw new IllegalArgumentException("La clinica no atiende los domingos");
+        }
         LocalTime hora = fechaHora.toLocalTime();
         if (hora.isBefore(HORA_APERTURA) || hora.isAfter(ULTIMO_BLOQUE)) {
             throw new IllegalArgumentException("El horario de atencion es de 09:00 a 19:00 hrs (ultimo bloque 18:30)");
