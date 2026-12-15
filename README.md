@@ -1,4 +1,4 @@
-# Veterinaria San Marcos · Backend (Parcial 3)
+# Veterinaria San Marcos · Backend (EFT)
 
 **Curso:** DSY1104 · Desarrollo Fullstack II · Duoc UC · 2026
 **Caso:** Veterinaria San Marcos (Forma A)
@@ -12,7 +12,7 @@
 
 ---
 
-## Estado del trabajo (actualizado el sábado 28 de noviembre)
+## Estado del trabajo (actualizado el lunes 14 de diciembre, EFT)
 
 **Leyenda:** **Listo** = probado en Swagger y el dato queda guardado en MySQL · **En avance** = ruta y lógica creadas con commits, falta terminar o probar · **Pendiente** = aún no se empieza.
 
@@ -30,11 +30,16 @@
 | Login y registro del frontend consumiendo la API (carga, éxito y error) | Repo frontend · [PR #3](https://github.com/eliasgonzalez22/veterinaria-sanmarcos-p2/pull/3) | ✅ | ✅ | ✅ | **Listo** |
 | Sesión del frontend persistente al recargar y limpia al cerrar o vencer | Repo frontend (`sessionStorage`) | ✅ | ✅ | ✅ | **Listo** |
 | Rutas y menús del frontend restringidos por rol | Repo frontend (`RutaProtegida`) | ✅ | ✅ | ✅ | **Listo** |
-| Token con `iss` y `aud`, ruta `/auth/me` y límite de intentos de login (Guía 19) | `JwtService`, `AuthController`, `LoginAttemptService` | ✅ | ✅ | ⬜ | Por probar en EC2 |
-| Rol y estado de la cuenta leídos desde MySQL en cada petición | `JwtAuthFilter` | ✅ | ✅ | ⬜ | Por probar en EC2 |
-| Catálogo de servicios (consulta pública, cambios solo ADMINISTRADOR) | `/api/v1/servicios` | ✅ | ✅ | ⬜ | Por probar en EC2 |
-| Citas (dueño ve solo las suyas, regla 409 de horario ocupado) | `/api/v1/citas` | ✅ | ✅ | ⬜ | Por probar en EC2 |
-| Catálogo y citas del frontend consumiendo la API | Repo frontend | ✅ | ✅ | ⬜ | Por probar en EC2 |
+| Token con `iss` y `aud`, ruta `/auth/me` y límite de intentos de login (Guía 19) | `JwtService`, `AuthController`, `LoginAttemptService` | ✅ | ✅ | ✅ | **Listo** (pruebas 10 a 17, 29-11) |
+| Rol y estado de la cuenta leídos desde MySQL en cada petición | `JwtAuthFilter` | ✅ | ✅ | ✅ | **Listo** (pruebas 10 a 17, 29-11) |
+| Catálogo de servicios (consulta pública, cambios solo ADMINISTRADOR) | `/api/v1/servicios` | ✅ | ✅ | ✅ | **Listo** (pruebas 10 a 17, 29-11) |
+| Citas (dueño ve solo las suyas, regla 409 de horario ocupado) | `/api/v1/citas` | ✅ | ✅ | ✅ | **Listo** (pruebas 10 a 17, 29-11) |
+| Categorías con CRUD y servicios asociados por clave foránea (EFT) | `/api/v1/categorias` | ✅ | ✅ | ⬜ | Por probar en EC2 |
+| Mascotas del dueño y fichas de pacientes (EFT) | `/api/v1/mascotas` | ✅ | ✅ | ⬜ | Por probar en EC2 |
+| Historial clínico, vacunas y avisos de vencimiento (EFT) | `/mascotas/{id}/historial`, `/atenciones`, `/vacunas` | ✅ | ✅ | ⬜ | Por probar en EC2 |
+| Disponibilidad en bloques, ítems críticos y reportes (EFT) | `/disponibilidad`, `/reportes/*` | ✅ | ✅ | ⬜ | Por probar en EC2 |
+| Comprobante de cita y renovación del token (EFT) | `GET /citas/{id}`, `POST /auth/renovar` | ✅ | ✅ | ⬜ | Por probar en EC2 |
+| Catálogo y citas del frontend consumiendo la API | Repo frontend | ✅ | ✅ | ✅ | **Listo** (pruebas 10 a 17, 29-11) |
 
 ### Pruebas realizadas (16-11-2026, backend en EC2 + MySQL en Docker)
 
@@ -115,22 +120,60 @@ Usuarios de prueba que quedaron en la base de datos (desactivados): `prueba.avan
 
 ```mermaid
 erDiagram
-    ROLES ||--o{ USUARIOS : "tiene"
-    ROLES {
-        BIGINT id PK
-        VARCHAR nombre UK "ADMINISTRADOR | RECEPCIONISTA | DUENO"
-        VARCHAR descripcion
-    }
-    USUARIOS {
-        BIGINT id PK
-        VARCHAR nombre
+    ROLES ||--o{ USUARIOS : tiene
+    USUARIOS ||--o{ MASCOTAS : "es dueño de"
+    USUARIOS ||--o{ CITAS : agenda
+    CATEGORIAS ||--o{ SERVICIOS : agrupa
+    SERVICIOS ||--o{ CITAS : "se reserva en"
+    MASCOTAS ||--o{ CITAS : asiste
+    MASCOTAS ||--o{ ATENCIONES : recibe
+    CITAS |o--o| ATENCIONES : "se registra en"
+    MASCOTAS ||--o{ VACUNAS : recibe
+    USUARIOS ||--o{ ATENCIONES : registra
+    ROLES { BIGINT id PK
+        VARCHAR nombre UK }
+    USUARIOS { BIGINT id PK
         VARCHAR email UK
         VARCHAR clave_hash "BCrypt"
         BIGINT rol_id FK
         BIT activo
-        DATETIME fecha_creacion
-        DATETIME fecha_actualizacion
-    }
+        DATETIME fecha_creacion }
+    CATEGORIAS { BIGINT id PK
+        VARCHAR nombre UK
+        BIT activo }
+    SERVICIOS { BIGINT id PK
+        VARCHAR codigo UK
+        BIGINT categoria_id FK
+        INT duracion
+        INT precio
+        BIT activo }
+    MASCOTAS { BIGINT id PK
+        BIGINT dueno_id FK
+        VARCHAR nombre
+        VARCHAR especie
+        DATE fecha_nacimiento
+        DOUBLE peso_kg
+        DATETIME fecha_registro }
+    CITAS { BIGINT id PK
+        BIGINT dueno_id FK
+        BIGINT servicio_id FK
+        BIGINT mascota_id FK
+        DATETIME fecha_hora
+        VARCHAR motivo
+        VARCHAR estado
+        DATETIME fecha_creacion }
+    ATENCIONES { BIGINT id PK
+        BIGINT mascota_id FK
+        BIGINT cita_id FK
+        VARCHAR diagnostico
+        VARCHAR tratamiento
+        VARCHAR medicamentos
+        DATE proximo_control }
+    VACUNAS { BIGINT id PK
+        BIGINT mascota_id FK
+        VARCHAR nombre
+        DATE fecha_aplicacion
+        DATE fecha_vencimiento }
 ```
 
 Script de referencia: [`ms-usuarios/db/schema.sql`](ms-usuarios/db/schema.sql).
@@ -187,12 +230,32 @@ sequenceDiagram
 | POST | `/api/v1/servicios` | ADMINISTRADOR | 201, 400, 401, 403, 409 |
 | PUT | `/api/v1/servicios/{id}` | ADMINISTRADOR | 200, 400, 401, 403, 404, 409 |
 | DELETE | `/api/v1/servicios/{id}` | ADMINISTRADOR (desactiva) | 204, 401, 403, 404 |
+| GET | `/api/v1/categorias`, `/api/v1/categorias/{id}` | Público | 200, 404 |
+| POST | `/api/v1/categorias` | ADMINISTRADOR | 201, 400, 401, 403, 409 |
+| PUT | `/api/v1/categorias/{id}` | ADMINISTRADOR (también reactiva) | 200, 400, 401, 403, 404, 409 |
+| DELETE | `/api/v1/categorias/{id}` | ADMINISTRADOR (desactiva; 409 si tiene servicios activos) | 204, 401, 403, 404, 409 |
+| POST | `/api/v1/auth/renovar` | Con token vigente | 200, 401 |
+| GET | `/api/v1/usuarios/duenos` | RECEPCIONISTA o ADMINISTRADOR | 200, 401, 403 |
+| GET | `/api/v1/mascotas` | DUENO: las suyas; personal: todas o `?duenoId` | 200, 401 |
+| GET | `/api/v1/mascotas/{id}` | Su dueño o el personal | 200, 401, 403, 404 |
+| POST | `/api/v1/mascotas` | DUENO (a su nombre) o personal (con `duenoId`) | 201, 400, 401, 404 |
+| PUT | `/api/v1/mascotas/{id}` | Su dueño o el personal | 200, 400, 401, 403, 404 |
+| DELETE | `/api/v1/mascotas/{id}` | Su dueño o el personal (baja lógica) | 204, 401, 403, 404 |
+| GET | `/api/v1/mascotas/{id}/historial` | Su dueño o el personal | 200, 401, 403, 404 |
+| POST | `/api/v1/mascotas/{id}/atenciones` | RECEPCIONISTA o ADMINISTRADOR | 201, 400, 401, 403, 404, 409 |
+| POST | `/api/v1/mascotas/{id}/vacunas` | RECEPCIONISTA o ADMINISTRADOR | 201, 400, 401, 403, 404 |
+| GET | `/api/v1/vacunas/por-vencer?dias=30` | DUENO: sus mascotas; personal: todas | 200, 401 |
+| GET | `/api/v1/disponibilidad?fecha=AAAA-MM-DD` | Con token | 200, 400, 401 |
+| GET | `/api/v1/reportes/criticos` | RECEPCIONISTA o ADMINISTRADOR | 200, 401, 403 |
+| GET | `/api/v1/reportes/atenciones?desde&hasta` | ADMINISTRADOR | 200, 400, 401, 403 |
 | GET | `/api/v1/citas` | Con token (DUENO ve solo las suyas; RECEPCIONISTA y ADMINISTRADOR ven todas) | 200, 401 |
 | GET | `/api/v1/citas/{id}` | Dueño de la cita, RECEPCIONISTA o ADMINISTRADOR | 200, 401, 403, 404 |
-| POST | `/api/v1/citas` | Con token | 201, 400, 401, 404, 409 |
+| POST | `/api/v1/citas` | Con token (con `mascotaId`; 403 si la mascota es de otro dueño) | 201, 400, 401, 403, 404, 409 |
 | PATCH | `/api/v1/citas/{id}/estado` | RECEPCIONISTA/ADMINISTRADOR (cualquier estado); DUENO solo `CANCELADA` | 200, 400, 401, 403, 404, 409 |
 
-**Reglas de citas:** horario de 09:00 a 19:00; no se agenda ni se reprograma en un horario ocupado (409); no se confirma una cita si ya hay otra confirmada a la misma hora (409); una cita `ATENDIDA` o `CANCELADA` ya no cambia (400).
+**Reglas de citas:** lunes a sábado, bloques de 30 minutos entre 09:00 y 18:30; no se agenda ni se reprograma en un horario ocupado (409); no se confirma una cita si ya hay otra confirmada a la misma hora (409); una cita `ATENDIDA` o `CANCELADA` ya no cambia (400); registrar la atención de una cita la deja `ATENDIDA` y una cita no se atiende dos veces (409). Cada cita tiene un comprobante `VSM-000001` consultable en `GET /citas/{id}`.
+
+**Ítems críticos:** un día es crítico si le quedan 5 bloques libres o menos; también se informan citas por confirmar, vacunas vencidas o que vencen en 30 días y controles de los próximos 7 días.
 
 **Swagger (entrega del 29-11-2026):** http://54.160.203.202:8081/swagger-ui.html
 
@@ -259,7 +322,7 @@ Clave: el valor de `SEED_CLAVE`. Son datos de demostración, no cuentas reales.
 
 ### Token y sesión
 - **JWT HS256** firmado con `JWT_SECRET` (variable de entorno, mínimo 32 caracteres, fuera del repositorio). Lleva `sub` (correo), `id`, `rol`, `nombre`, `iat` y `exp`.
-- **Vigencia de 60 minutos:** cubre una jornada de atención en la recepción sin pedir login a cada rato, y limita el tiempo de uso de un token robado. Sin token de renovación: al vencer, se vuelve a iniciar sesión.
+- **Vigencia de 60 minutos y renovación:** el token dura 60 minutos. Con `POST /auth/renovar` y un token vigente se obtiene uno nuevo con el rol actual; el frontend lo pide 10 minutos antes de vencer solo si el usuario tuvo actividad en los últimos 15 minutos. Si no hubo actividad, la sesión se cierra al vencer.
 - **Verificación en cada solicitud:** `JwtAuthFilter` comprueba la firma, el vencimiento, `iss` y `aud`. Después **lee el usuario desde MySQL**: el rol que se aplica es el de la base de datos, no el escrito en el token, y si la cuenta está desactivada responde 401. `SecurityConfig` y los servicios comprueban el rol y la propiedad del registro (401 o 403).
 - **Cambios del administrador al instante:** si el administrador cambia el rol de alguien o desactiva su cuenta, el cambio se aplica en la siguiente petición de esa persona, sin esperar a que el token venza. El frontend además pide `/auth/me` al cargar para mostrar el rol actual.
 - **Cerrar sesión:** el frontend borra el token. Una copia ya emitida de una cuenta activa sigue valiendo hasta su `exp`, porque no hay lista de tokens revocados.
@@ -270,7 +333,8 @@ Clave: el valor de `SEED_CLAVE`. Son datos de demostración, no cuentas reales.
 | Claims `iss` y `aud` verificados en el token | Implementado | `JwtService` los agrega y los exige al validar. |
 | Límite de intentos de login | Implementado | `LoginAttemptService`: 5 fallos seguidos por correo e IP bloquean 5 minutos (429). |
 | HTTPS | Pendiente | Hoy la demo corre por HTTP en la EC2. En producción iría detrás de un balanceador o proxy con certificado TLS. |
-| Revocación de tokens | Pendiente | Lista de tokens revocados o vigencia más corta con token de renovación. |
+| Renovación del token | Implementado | `POST /auth/renovar`, solo con un token vigente y una cuenta activa. |
+| Revocación de tokens | Parcial | Una cuenta desactivada deja de servir al instante porque el filtro lee la base de datos; no hay lista de tokens revocados para cuentas activas. |
 | Usuarios de prueba | Solo demo | Se crean con la clave de `SEED_CLAVE`. En producción se usa `SEED_HABILITADO=false`. |
 
 Fuentes: [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) · [OWASP REST Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html) · [Spring Security: BCryptPasswordEncoder](https://docs.spring.io/spring-security/reference/features/authentication/password-storage.html)
@@ -305,12 +369,13 @@ ms-usuarios/
 ├── db/schema.sql                      Modelo de referencia
 ├── pom.xml
 └── src/main/java/cl/duoc/sanmarcos/usuarios/
-    ├── config/        SecurityConfig, OpenApiConfig, DataInitializer, CatalogoInicial
-    ├── controller/    AuthController, UsuarioController, ServicioController, CitaController
+    ├── config/        SecurityConfig, OpenApiConfig, DataInitializer (migraciones y carga inicial), CatalogoInicial
+    ├── controller/    Auth, Usuario, Categoria, Servicio, Mascota, Cita, Historial y Reporte
     ├── dto/           Request/Response (validación con @Valid)
     ├── exception/     Errores JSON y GlobalExceptionHandler
-    ├── model/         Usuario, Rol, RolNombre, Servicio, Cita, EstadoCita
-    ├── repository/    Usuario, Rol, Servicio y Cita (Spring Data JPA)
+    ├── model/         Usuario, Rol, Categoria, Servicio, Mascota, Cita, Atencion, Vacuna, EstadoCita
+    ├── repository/    Un repositorio Spring Data JPA por entidad
     ├── security/      JwtService, JwtAuthFilter, LoginAttemptService, RespuestasSeguridad
-    └── service/       AuthService, UsuarioService, ServicioService, CitaService (lógica y permisos)
+    └── service/       Auth, Usuario, Categoria, Servicio, Mascota, Cita, Historial y Reporte (lógica y permisos);
+                       UsuarioActual obtiene el usuario del token y su rol
 ```
