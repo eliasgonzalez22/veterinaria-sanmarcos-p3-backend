@@ -28,8 +28,10 @@ public class ServicioController {
     @Operation(summary = "Listar servicios activos (publico, no requiere token)",
             description = "Lo usa el catalogo publico del sitio. Solo devuelve servicios activos.")
     @ApiResponse(responseCode = "200", description = "Lista de servicios")
-    public List<ServicioResponse> listar() {
-        return servicioService.listar();
+    public List<ServicioResponse> listar(
+            @io.swagger.v3.oas.annotations.Parameter(description = "Filtra por categoria (opcional)")
+            @RequestParam(required = false) Long categoriaId) {
+        return servicioService.listar(categoriaId);
     }
 
     @GetMapping("/{id}")

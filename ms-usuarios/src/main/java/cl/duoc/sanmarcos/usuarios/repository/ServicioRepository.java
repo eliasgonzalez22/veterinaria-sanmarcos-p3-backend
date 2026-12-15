@@ -8,5 +8,8 @@ import java.util.List;
 public interface ServicioRepository extends JpaRepository<Servicio, Long> {
     boolean existsByCodigo(String codigo);
     boolean existsByCodigoAndIdNot(String codigo, Long id);
-    List<Servicio> findByActivoTrueOrderByCategoriaAscNombreAsc();
+    List<Servicio> findByActivoTrueOrderByCategoriaNombreAscNombreAsc();
+    List<Servicio> findByActivoTrueAndCategoriaIdOrderByNombreAsc(Long categoriaId);
+    long countByCategoriaIdAndActivoTrue(Long categoriaId);
+    long countByActivoTrue();
 }

@@ -1,9 +1,13 @@
 package cl.duoc.sanmarcos.usuarios.config;
 
+import cl.duoc.sanmarcos.usuarios.model.Categoria;
 import cl.duoc.sanmarcos.usuarios.model.Servicio;
 
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 
 final class CatalogoInicial {
     private static final Object[][] FILAS = {
@@ -44,14 +48,25 @@ final class CatalogoInicial {
     private CatalogoInicial() {
     }
 
-    static List<Servicio> servicios() {
-        return Arrays.stream(FILAS).map(CatalogoInicial::aServicio).toList();
+    static final Map<String, String> CATEGORIAS = new LinkedHashMap<>();
+
+    static {
+        CATEGORIAS.put("Consultas", "Atención médica general, urgencias y controles");
+        CATEGORIAS.put("Vacunación", "Vacunas obligatorias y refuerzos anuales");
+        CATEGORIAS.put("Cirugía", "Procedimientos quirúrgicos y esterilizaciones");
+        CATEGORIAS.put("Desparasitación", "Control de parásitos internos y externos");
+        CATEGORIAS.put("Exámenes", "Laboratorio, imagenología y diagnóstico");
+        CATEGORIAS.put("Otros", "Peluquería, hospitalización y servicios complementarios");
     }
 
-    private static Servicio aServicio(Object[] f) {
+    static List<Servicio> servicios(Function<String, Categoria> categoriaPorNombre) {
+        return Arrays.stream(FILAS).map(f -> aServicio(f, categoriaPorNombre)).toList();
+    }
+
+    private static Servicio aServicio(Object[] f, Function<String, Categoria> categoriaPorNombre) {
         Servicio s = new Servicio();
         s.setCodigo((String) f[0]);
-        s.setCategoria((String) f[1]);
+        s.setCategoria(categoriaPorNombre.apply((String) f[1]));
         s.setNombre((String) f[2]);
         s.setEspecie((String) f[3]);
         s.setDuracion((Integer) f[4]);

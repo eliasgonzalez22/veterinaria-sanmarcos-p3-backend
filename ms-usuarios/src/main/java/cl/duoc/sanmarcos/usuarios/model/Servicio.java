@@ -12,8 +12,9 @@ public class Servicio {
     @Column(nullable = false, unique = true, length = 20)
     private String codigo;
 
-    @Column(nullable = false, length = 40)
-    private String categoria;
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "categoria_id")
+    private Categoria categoria;
 
     @Column(nullable = false, length = 100)
     private String nombre;
@@ -36,8 +37,8 @@ public class Servicio {
     public Long getId() { return id; }
     public String getCodigo() { return codigo; }
     public void setCodigo(String codigo) { this.codigo = codigo; }
-    public String getCategoria() { return categoria; }
-    public void setCategoria(String categoria) { this.categoria = categoria; }
+    public Categoria getCategoria() { return categoria; }
+    public void setCategoria(Categoria categoria) { this.categoria = categoria; }
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
     public String getEspecie() { return especie; }

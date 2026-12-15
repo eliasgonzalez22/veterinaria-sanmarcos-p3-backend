@@ -4,7 +4,9 @@ import cl.duoc.sanmarcos.usuarios.dto.ServicioRequest;
 import cl.duoc.sanmarcos.usuarios.dto.ServicioResponse;
 import cl.duoc.sanmarcos.usuarios.exception.ConflictoException;
 import cl.duoc.sanmarcos.usuarios.exception.RecursoNoEncontradoException;
+import cl.duoc.sanmarcos.usuarios.model.Categoria;
 import cl.duoc.sanmarcos.usuarios.model.Servicio;
+import cl.duoc.sanmarcos.usuarios.repository.CategoriaRepository;
 import cl.duoc.sanmarcos.usuarios.repository.ServicioRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,14 +16,19 @@ import java.util.List;
 @Service
 public class ServicioService {
     private final ServicioRepository repo;
+    private final CategoriaRepository categoriaRepo;
 
-    public ServicioService(ServicioRepository repo) {
+    public ServicioService(ServicioRepository repo, CategoriaRepository categoriaRepo) {
         this.repo = repo;
+        this.categoriaRepo = categoriaRepo;
     }
 
     @Transactional(readOnly = true)
-    public List<ServicioResponse> listar() {
-        return repo.findByActivoTrueOrderByCategoriaAscNombreAsc().stream().map(ServicioResponse::desde).toList();
+    public List<ServicioResponse> listar(Long categoriaId) {
+        List<Servicio> servicios = categoriaId == null
+                ? repo.findByActivoTrueOrderByCategoriaNombreAscNombreAsc()
+                : repo.findByActivoTrueAndCategoriaIdOrderByNombreAsc(categoriaId);
+        return servicios.stream().map(ServicioResponse::desde).toList();
     }
 
     @Transactional(readOnly = true)
@@ -64,7 +71,12 @@ public class ServicioService {
 
     private void aplicar(Servicio s, ServicioRequest req, String codigo) {
         s.setCodigo(codigo);
-        s.setCategoria(req.categoria().trim());
+        Categoria categoria = categoriaRepo.findById(req.categoriaId())
+                .orElseThrow(() -> new RecursoNoEncontradoException("Categoria no encontrada"));
+        if (!categoria.isActivo()) {
+            throw new IllegalArgumentException("La categoria " + categoria.getNombre() + " esta desactivada");
+        }
+        s.setCategoria(categoria);
         s.setNombre(req.nombre().trim());
         s.setEspecie(req.especie().trim());
         s.setDuracion(req.duracion());
