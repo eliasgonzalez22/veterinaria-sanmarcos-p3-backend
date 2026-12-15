@@ -46,11 +46,14 @@ public class CitaController {
     }
 
     @PostMapping
-    @Operation(summary = "Agendar nueva cita")
+    @Operation(summary = "Agendar nueva cita",
+            description = "Se recomienda enviar mascotaId (mascota registrada del dueno). Bloques de 30 minutos entre 09:00 y 18:30. "
+                    + "Responde 409 si el horario ya esta ocupado y 403 si la mascota es de otro dueno.")
     @ApiResponse(responseCode = "201", description = "Cita creada en estado PENDIENTE")
     @ApiResponse(responseCode = "400", description = "Datos invalidos o fuera de horario (09:00 a 19:00)")
     @ApiResponse(responseCode = "401", description = "Sin token o token invalido")
-    @ApiResponse(responseCode = "404", description = "Servicio o dueno no encontrado")
+    @ApiResponse(responseCode = "403", description = "La mascota es de otro dueno")
+    @ApiResponse(responseCode = "404", description = "Servicio, mascota o dueno no encontrado")
     @ApiResponse(responseCode = "409", description = "Horario ya ocupado")
     public ResponseEntity<CitaResponse> crear(@Valid @RequestBody CitaRequest req, Authentication auth) {
         return ResponseEntity.status(HttpStatus.CREATED).body(citaService.crear(req, auth));

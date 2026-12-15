@@ -18,6 +18,10 @@ public class Cita {
     @JoinColumn(name = "servicio_id", nullable = false)
     private Servicio servicio;
 
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "mascota_id")
+    private Mascota mascota;
+
     @Column(nullable = false, length = 60)
     private String mascotaNombre;
 
@@ -40,11 +44,24 @@ public class Cita {
     @Column(length = 255)
     private String observacionClinica;
 
+    @Column(updatable = false)
+    private LocalDateTime fechaCreacion;
+
+    @PrePersist
+    void alCrear() {
+        if (fechaCreacion == null) {
+            fechaCreacion = LocalDateTime.now();
+        }
+    }
+
     public Long getId() { return id; }
     public Usuario getDueno() { return dueno; }
     public void setDueno(Usuario dueno) { this.dueno = dueno; }
     public Servicio getServicio() { return servicio; }
     public void setServicio(Servicio servicio) { this.servicio = servicio; }
+    public Mascota getMascota() { return mascota; }
+    public void setMascota(Mascota mascota) { this.mascota = mascota; }
+    public LocalDateTime getFechaCreacion() { return fechaCreacion; }
     public String getMascotaNombre() { return mascotaNombre; }
     public void setMascotaNombre(String mascotaNombre) { this.mascotaNombre = mascotaNombre; }
     public String getMascotaEspecie() { return mascotaEspecie; }

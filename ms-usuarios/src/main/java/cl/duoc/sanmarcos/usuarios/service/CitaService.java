@@ -7,6 +7,7 @@ import cl.duoc.sanmarcos.usuarios.exception.ConflictoException;
 import cl.duoc.sanmarcos.usuarios.exception.RecursoNoEncontradoException;
 import cl.duoc.sanmarcos.usuarios.model.*;
 import cl.duoc.sanmarcos.usuarios.repository.CitaRepository;
+import cl.duoc.sanmarcos.usuarios.repository.MascotaRepository;
 import cl.duoc.sanmarcos.usuarios.repository.ServicioRepository;
 import cl.duoc.sanmarcos.usuarios.repository.UsuarioRepository;
 import cl.duoc.sanmarcos.usuarios.security.UsuarioAutenticado;
@@ -21,19 +22,24 @@ import java.util.List;
 
 @Service
 public class CitaService {
-    private static final LocalTime HORA_APERTURA = LocalTime.of(9, 0);
-    private static final LocalTime HORA_CIERRE = LocalTime.of(19, 0);
-    private static final List<EstadoCita> OCUPAN_HORARIO =
+    public static final LocalTime HORA_APERTURA = LocalTime.of(9, 0);
+    public static final LocalTime HORA_CIERRE = LocalTime.of(19, 0);
+    public static final LocalTime ULTIMO_BLOQUE = LocalTime.of(18, 30);
+    public static final int MINUTOS_BLOQUE = 30;
+    public static final List<EstadoCita> OCUPAN_HORARIO =
             List.of(EstadoCita.PENDIENTE, EstadoCita.CONFIRMADA, EstadoCita.REPROGRAMADA);
 
     private final CitaRepository citaRepo;
     private final UsuarioRepository usuarioRepo;
     private final ServicioRepository servicioRepo;
+    private final MascotaRepository mascotaRepo;
 
-    public CitaService(CitaRepository citaRepo, UsuarioRepository usuarioRepo, ServicioRepository servicioRepo) {
+    public CitaService(CitaRepository citaRepo, UsuarioRepository usuarioRepo, ServicioRepository servicioRepo,
+                       MascotaRepository mascotaRepo) {
         this.citaRepo = citaRepo;
         this.usuarioRepo = usuarioRepo;
         this.servicioRepo = servicioRepo;
+        this.mascotaRepo = mascotaRepo;
     }
 
     @Transactional(readOnly = true)
@@ -77,11 +83,31 @@ public class CitaService {
         }
 
         Cita cita = new Cita();
+        if (req.mascotaId() != null) {
+            Mascota mascota = mascotaRepo.findById(req.mascotaId())
+                    .orElseThrow(() -> new RecursoNoEncontradoException("Mascota no encontrada"));
+            if (!esPersonal(actual) && !mascota.getDueno().getId().equals(actual.getId())) {
+                throw new AccessDeniedException("Solo puedes agendar citas para tus mascotas");
+            }
+            if (!mascota.isActivo()) {
+                throw new IllegalArgumentException("La mascota seleccionada esta dada de baja");
+            }
+            dueno = mascota.getDueno();
+            cita.setMascota(mascota);
+            cita.setMascotaNombre(mascota.getNombre());
+            cita.setMascotaEspecie(mascota.getEspecie());
+            cita.setMascotaRaza(mascota.getRaza());
+        } else {
+            if (req.mascotaNombre() == null || req.mascotaNombre().isBlank()
+                    || req.mascotaEspecie() == null || req.mascotaEspecie().isBlank()) {
+                throw new IllegalArgumentException("Selecciona una mascota registrada");
+            }
+            cita.setMascotaNombre(req.mascotaNombre().trim());
+            cita.setMascotaEspecie(req.mascotaEspecie().trim());
+            cita.setMascotaRaza(req.mascotaRaza() != null ? req.mascotaRaza().trim() : null);
+        }
         cita.setDueno(dueno);
         cita.setServicio(servicio);
-        cita.setMascotaNombre(req.mascotaNombre().trim());
-        cita.setMascotaEspecie(req.mascotaEspecie().trim());
-        cita.setMascotaRaza(req.mascotaRaza() != null ? req.mascotaRaza().trim() : null);
         cita.setFechaHora(req.fechaHora());
         cita.setMotivo(req.motivo() != null ? req.motivo().trim() : null);
         cita.setEstado(EstadoCita.PENDIENTE);
@@ -151,10 +177,13 @@ public class CitaService {
         return rol.equals(RolNombre.ADMINISTRADOR.name()) || rol.equals(RolNombre.RECEPCIONISTA.name());
     }
 
-    private void validarHorarioAtencion(LocalDateTime fechaHora) {
+    public static void validarHorarioAtencion(LocalDateTime fechaHora) {
         LocalTime hora = fechaHora.toLocalTime();
-        if (hora.isBefore(HORA_APERTURA) || hora.isAfter(HORA_CIERRE)) {
-            throw new IllegalArgumentException("El horario de atencion es de 09:00 a 19:00 hrs");
+        if (hora.isBefore(HORA_APERTURA) || hora.isAfter(ULTIMO_BLOQUE)) {
+            throw new IllegalArgumentException("El horario de atencion es de 09:00 a 19:00 hrs (ultimo bloque 18:30)");
+        }
+        if (hora.getMinute() % MINUTOS_BLOQUE != 0 || hora.getSecond() != 0) {
+            throw new IllegalArgumentException("Las citas se agendan en bloques de 30 minutos (por ejemplo 10:00 o 10:30)");
         }
     }
 
