@@ -54,6 +54,17 @@ public class AuthController {
         return ResponseEntity.ok(authService.login(req, http.getRemoteAddr()));
     }
 
+    @PostMapping("/renovar")
+    @SecurityRequirement(name = OpenApiConfig.ESQUEMA_JWT)
+    @Operation(summary = "Renovar el token antes de que venza",
+            description = "Con un JWT vigente entrega uno nuevo de 60 minutos, con el rol actual de la base de datos. "
+                    + "El frontend lo pide automaticamente cuando quedan menos de 10 minutos y el usuario sigue activo.")
+    @ApiResponse(responseCode = "200", description = "Nuevo token")
+    @ApiResponse(responseCode = "401", description = "Token vencido, invalido o cuenta desactivada")
+    public ResponseEntity<LoginResponse> renovar(@AuthenticationPrincipal UsuarioAutenticado actor) {
+        return ResponseEntity.ok(authService.renovar(actor.id()));
+    }
+
     @GetMapping("/me")
     @SecurityRequirement(name = OpenApiConfig.ESQUEMA_JWT)
     @Operation(summary = "Datos de la sesion actual",

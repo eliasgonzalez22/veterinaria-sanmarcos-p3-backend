@@ -56,6 +56,17 @@ public class AuthService {
     }
 
     @Transactional(readOnly = true)
+    public LoginResponse renovar(Long id) {
+        Usuario usuario = usuarioRepository.findById(id)
+                .orElseThrow(CredencialesInvalidasException::new);
+        if (!usuario.isActivo()) {
+            throw new CredencialesInvalidasException();
+        }
+        return new LoginResponse(jwtService.generarToken(usuario), "Bearer", jwtService.getExpiracionSegundos(),
+                UsuarioResponse.desde(usuario));
+    }
+
+    @Transactional(readOnly = true)
     public UsuarioResponse me(Long id) {
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(CredencialesInvalidasException::new);
