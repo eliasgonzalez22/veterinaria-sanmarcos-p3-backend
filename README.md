@@ -257,9 +257,9 @@ sequenceDiagram
 
 **Ítems críticos:** un día es crítico si le quedan 5 bloques libres o menos; también se informan citas por confirmar, vacunas vencidas o que vencen en 30 días y controles de los próximos 7 días.
 
-**Swagger (entrega del 29-11-2026):** http://54.160.203.202:8081/swagger-ui.html
+**Swagger (usado en el video del EFT, 15-12-2026):** http://98.83.157.113:8081/swagger-ui.html
 
-**Frontend desplegado:** http://54.160.203.202:5173
+**Frontend desplegado:** http://98.83.157.113:5173
 
 La IP pública cambia cada vez que se inicia el laboratorio de AWS Academy; `despliegue/ver-direcciones.sh` muestra la actual.
 
