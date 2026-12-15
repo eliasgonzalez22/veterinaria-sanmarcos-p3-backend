@@ -27,7 +27,7 @@ public class CitaService {
     public static final LocalTime ULTIMO_BLOQUE = LocalTime.of(18, 30);
     public static final int MINUTOS_BLOQUE = 30;
     public static final List<EstadoCita> OCUPAN_HORARIO =
-            List.of(EstadoCita.PENDIENTE, EstadoCita.CONFIRMADA, EstadoCita.REPROGRAMADA);
+            List.of(EstadoCita.PENDIENTE, EstadoCita.CONFIRMADA, EstadoCita.REPROGRAMADA, EstadoCita.ATENDIDA);
 
     private final CitaRepository citaRepo;
     private final UsuarioRepository usuarioRepo;
