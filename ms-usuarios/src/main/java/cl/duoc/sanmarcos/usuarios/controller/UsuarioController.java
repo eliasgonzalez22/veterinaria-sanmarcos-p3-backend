@@ -45,6 +45,15 @@ public class UsuarioController {
         return ResponseEntity.ok(usuarioService.obtener(actor.id(), actor));
     }
 
+    @GetMapping("/duenos")
+    @Operation(summary = "Listar duenos activos (RECEPCIONISTA o ADMINISTRADOR)",
+            description = "Lo usa la recepcion para crear la ficha de una mascota a nombre de un dueno.")
+    @ApiResponse(responseCode = "200", description = "Duenos activos")
+    @ApiResponse(responseCode = "403", description = "El rol es DUENO")
+    public ResponseEntity<List<UsuarioResponse>> duenos() {
+        return ResponseEntity.ok(usuarioService.listarDuenosActivos());
+    }
+
     @GetMapping
     @Operation(summary = "Listar usuarios (solo ADMINISTRADOR)",
             description = "Requiere JWT con rol ADMINISTRADOR. Devuelve id, nombre, email, rol, activo y fechaCreacion; nunca la contrasena ni su hash.")

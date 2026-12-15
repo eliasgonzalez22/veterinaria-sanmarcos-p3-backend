@@ -6,6 +6,7 @@ import cl.duoc.sanmarcos.usuarios.dto.UsuarioResponse;
 import cl.duoc.sanmarcos.usuarios.exception.ConflictoException;
 import cl.duoc.sanmarcos.usuarios.exception.RecursoNoEncontradoException;
 import cl.duoc.sanmarcos.usuarios.model.Rol;
+import cl.duoc.sanmarcos.usuarios.model.RolNombre;
 import cl.duoc.sanmarcos.usuarios.model.Usuario;
 import cl.duoc.sanmarcos.usuarios.repository.RolRepository;
 import cl.duoc.sanmarcos.usuarios.repository.UsuarioRepository;
@@ -58,6 +59,12 @@ public class UsuarioService {
     @Transactional(readOnly = true)
     public List<UsuarioResponse> listar() {
         return usuarioRepository.findAll().stream().map(UsuarioResponse::desde).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<UsuarioResponse> listarDuenosActivos() {
+        return usuarioRepository.findByRolNombreAndActivoTrueOrderByNombreAsc(RolNombre.DUENO.name()).stream()
+                .map(UsuarioResponse::desde).toList();
     }
 
     @Transactional(readOnly = true)
